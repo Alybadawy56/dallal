@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 640" width="512" height="640">
+  <!-- Icon tile -->
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="#B5502F"/>
+  <!-- Speech bubble (the request) -->
+  <path d="M256 104c-92 0-160 62-160 144 0 46 22 86 58 112l-14 56 58-30c18 5 37 6 58 6 92 0 160-62 160-144S348 104 256 104z" fill="#F4E9D8"/>
+  <!-- Two arrows circling: request -> offer -> request -->
+  <g fill="none" stroke="#1F5F4A" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M168 220a92 92 0 0 1 150-44"/>
+    <path d="M300 160l22 18-26 12"/>
+    <path d="M344 276a92 92 0 0 1-150 44"/>
+    <path d="M212 336l-22-18 26-12"/>
+  </g>
+  <!-- Letter Dal -->
+  <text x="256" y="292" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif" font-size="150" font-weight="800" fill="#B5502F">د</text>
+  <!-- Wordmark -->
+  <text x="256" y="582" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif" font-size="88" font-weight="800" fill="#1F5F4A">دَلّال</text>
+  <text x="256" y="628" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif" font-size="30" fill="#B5502F">اطلب.. والعروض تجيك</text>
+</svg>

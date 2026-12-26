@@ -35,6 +35,26 @@ int trustScore(Seller seller, List<Review> reviews, {DateTime? now}) {
   return score.round().clamp(0, 100);
 }
 
+/// Escalating sanctions for contact-sharing violations (DESIGN.md 10.4).
+enum Sanction {
+  none(''),
+  warning('تحذير: مشاركة بيانات التواصل خارج التطبيق مخالفة'),
+  demoted('تم خفض ترتيبك في القوائم بسبب تكرار المخالفة'),
+  suspended('الحساب موقوف 7 أيام بسبب تكرار المخالفات'),
+  banned('الحساب موقوف نهائياً');
+
+  const Sanction(this.messageAr);
+  final String messageAr;
+}
+
+Sanction sanctionFor(int violations) => switch (violations) {
+  0 => Sanction.none,
+  1 || 2 => Sanction.warning,
+  3 || 4 => Sanction.demoted,
+  >= 5 && < 8 => Sanction.suspended,
+  _ => Sanction.banned,
+};
+
 enum Badge {
   verified('✅ موثّق'),
   fastResponder('⚡ سريع الرد'),

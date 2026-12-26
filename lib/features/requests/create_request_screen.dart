@@ -26,7 +26,18 @@ class _CreateRequestScreenState extends ConsumerState<CreateRequestScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _sector ??= GoRouterState.of(context).extra as Sector? ?? Sector.cars;
+    if (_sector != null) return;
+    switch (GoRouterState.of(context).extra) {
+      case final Sector s:
+        _sector = s;
+      case final RequestDraft d: // "أبي زيّه" from a listing
+        _sector = d.sector;
+        _title.text = d.title;
+        _specs.text = d.specs;
+        if (d.budgetMax != null) _max.text = '${d.budgetMax}';
+      default:
+        _sector = Sector.cars;
+    }
   }
 
   @override
@@ -49,10 +60,13 @@ class _CreateRequestScreenState extends ConsumerState<CreateRequestScreen> {
     final max = int.parse(_max.text.trim());
     if (max < min) {
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('الحد الأعلى أقل من الحد الأدنى')));
+        const SnackBar(content: Text('الحد الأعلى أقل من الحد الأدنى')),
+      );
       return;
     }
-    final id = ref.read(marketProvider.notifier).addRequest(
+    final id = ref
+        .read(marketProvider.notifier)
+        .addRequest(
           sector: _sector!,
           title: _title.text.trim(),
           specs: _specs.text.trim(),
@@ -91,8 +105,10 @@ class _CreateRequestScreenState extends ConsumerState<CreateRequestScreen> {
             if (_sector == Sector.realEstate)
               const Padding(
                 padding: EdgeInsets.only(top: 8),
-                child: Text('ستصلك العروض من وسطاء يحملون رخصة فال فقط.',
-                    style: TextStyle(fontSize: 12)),
+                child: Text(
+                  'ستصلك العروض من وسطاء يحملون رخصة فال فقط.',
+                  style: TextStyle(fontSize: 12),
+                ),
               ),
             const SizedBox(height: 16),
             TextFormField(
@@ -104,30 +120,35 @@ class _CreateRequestScreenState extends ConsumerState<CreateRequestScreen> {
             TextFormField(
               controller: _specs,
               maxLines: 4,
-              decoration: const InputDecoration(labelText: 'المواصفات بالتفصيل'),
+              decoration: const InputDecoration(
+                labelText: 'المواصفات بالتفصيل',
+              ),
               validator: _required,
             ),
             const SizedBox(height: 12),
-            Row(children: [
-              Expanded(
-                child: TextFormField(
-                  controller: _min,
-                  keyboardType: TextInputType.number,
-                  decoration:
-                      const InputDecoration(labelText: 'الميزانية من (ر.س)'),
-                  validator: _number,
+            Row(
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    controller: _min,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'الميزانية من (ر.س)',
+                    ),
+                    validator: _number,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: TextFormField(
-                  controller: _max,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'إلى (ر.س)'),
-                  validator: _number,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextFormField(
+                    controller: _max,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'إلى (ر.س)'),
+                    validator: _number,
+                  ),
                 ),
-              ),
-            ]),
+              ],
+            ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _city,
@@ -145,7 +166,8 @@ class _CreateRequestScreenState extends ConsumerState<CreateRequestScreen> {
             FilledButton(
               onPressed: _submit,
               style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 14)),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+              ),
               child: const Text('انشر الطلب'),
             ),
           ],

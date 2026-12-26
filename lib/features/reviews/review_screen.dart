@@ -30,11 +30,14 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
 
   void _submit() {
     if (_scores.contains(0)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('قيّم كل المحاور من فضلك')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('قيّم كل المحاور من فضلك')));
       return;
     }
-    ref.read(marketProvider.notifier).addReview(
+    ref
+        .read(marketProvider.notifier)
+        .addReview(
           requestId: widget.requestId,
           quality: _scores[0],
           accuracy: _scores[1],
@@ -57,22 +60,26 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('كيف كانت تجربتك مع ${seller.name}؟',
-              style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            'كيف كانت تجربتك مع ${seller.name}؟',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           const SizedBox(height: 16),
           for (var i = 0; i < _axes.length; i++) ...[
             Text(_axes[i]),
-            Row(children: [
-              for (var s = 1; s <= 5; s++)
-                IconButton(
-                  onPressed: () => setState(() => _scores[i] = s),
-                  icon: Icon(
-                    _scores[i] >= s ? Icons.star : Icons.star_border,
-                    color: Colors.amber.shade700,
-                    size: 32,
+            Row(
+              children: [
+                for (var s = 1; s <= 5; s++)
+                  IconButton(
+                    onPressed: () => setState(() => _scores[i] = s),
+                    icon: Icon(
+                      _scores[i] >= s ? Icons.star : Icons.star_border,
+                      color: Colors.amber.shade700,
+                      size: 32,
+                    ),
                   ),
-                ),
-            ]),
+              ],
+            ),
             const SizedBox(height: 8),
           ],
           TextField(
@@ -82,8 +89,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
           ),
           const SizedBox(height: 8),
           const Text(
-              'التقييم مرتبط بصفقة مكتملة، ويحق للبائع الرد عليه مرة واحدة.',
-              style: TextStyle(fontSize: 12)),
+            'التقييم مرتبط بصفقة مكتملة، ويحق للبائع الرد عليه مرة واحدة.',
+            style: TextStyle(fontSize: 12),
+          ),
           const SizedBox(height: 16),
           FilledButton(onPressed: _submit, child: const Text('إرسال التقييم')),
         ],

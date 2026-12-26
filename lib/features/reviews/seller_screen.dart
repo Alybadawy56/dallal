@@ -50,18 +50,22 @@ class SellerScreen extends ConsumerWidget {
           Card(
             child: Padding(
               padding: const EdgeInsets.all(12),
-              child: Column(children: [
-                for (final e in axes.entries)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(children: [
-                      Expanded(child: Text(e.key)),
-                      StarsRow(value: e.value),
-                      const SizedBox(width: 6),
-                      Text(e.value.toStringAsFixed(1)),
-                    ]),
-                  ),
-              ]),
+              child: Column(
+                children: [
+                  for (final e in axes.entries)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          Expanded(child: Text(e.key)),
+                          StarsRow(value: e.value),
+                          const SizedBox(width: 6),
+                          Text(e.value.toStringAsFixed(1)),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
           Card(
@@ -70,33 +74,40 @@ class SellerScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('التوثيق',
-                      style: TextStyle(fontWeight: FontWeight.bold)),
+                  const Text(
+                    'التوثيق',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
                   for (final v in Verification.values)
-                    Row(children: [
-                      Icon(
-                        seller.verifications.contains(v)
-                            ? Icons.verified
-                            : Icons.radio_button_unchecked,
-                        size: 18,
-                        color: seller.verifications.contains(v)
-                            ? DallalColors.palm
-                            : Colors.grey,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(v.labelAr),
-                    ]),
+                    Row(
+                      children: [
+                        Icon(
+                          seller.verifications.contains(v)
+                              ? Icons.verified
+                              : Icons.radio_button_unchecked,
+                          size: 18,
+                          color: seller.verifications.contains(v)
+                              ? DallalColors.palm
+                              : Colors.grey,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(v.labelAr),
+                      ],
+                    ),
                   const SizedBox(height: 6),
                   Text(
-                      'صفقات مكتملة: ${seller.completedDeals} من ${seller.acceptedDeals} · '
-                      'متوسط الرد: ${seller.avgResponseHours} ساعة'),
+                    'صفقات مكتملة: ${seller.completedDeals} من ${seller.acceptedDeals} · '
+                    'متوسط الرد: ${seller.avgResponseHours} ساعة',
+                  ),
                 ],
               ),
             ),
           ),
           const SizedBox(height: 8),
-          Text('التقييمات (${reviews.length})',
-              style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            'التقييمات (${reviews.length})',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           for (final r in reviews)
             Card(
               margin: const EdgeInsets.only(top: 8),
@@ -105,15 +116,21 @@ class SellerScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(children: [
-                      Text(r.reviewerName,
-                          style: const TextStyle(fontWeight: FontWeight.bold)),
-                      const SizedBox(width: 8),
-                      StarsRow(value: r.average, size: 14),
-                      const Spacer(),
-                      Text(DateFormat.yMMMd('ar').format(r.createdAt),
-                          style: const TextStyle(fontSize: 11)),
-                    ]),
+                    Row(
+                      children: [
+                        Text(
+                          r.reviewerName,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(width: 8),
+                        StarsRow(value: r.average, size: 14),
+                        const Spacer(),
+                        Text(
+                          DateFormat.yMMMd('ar').format(r.createdAt),
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                      ],
+                    ),
                     if (r.comment.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(r.comment),

@@ -7,36 +7,40 @@ Seller seller({
   int completed = 0,
   int accepted = 0,
   double hours = 24,
-}) =>
-    Seller(
-      id: 's',
-      name: 'x',
-      city: 'نجران',
-      verifications: v,
-      completedDeals: completed,
-      acceptedDeals: accepted,
-      avgResponseHours: hours,
-    );
+}) => Seller(
+  id: 's',
+  name: 'x',
+  city: 'نجران',
+  verifications: v,
+  completedDeals: completed,
+  acceptedDeals: accepted,
+  avgResponseHours: hours,
+  phone: '0500000001',
+);
 
 Review review(int stars, DateTime at) => Review(
-      id: 'r',
-      dealRequestId: 'd',
-      sellerId: 's',
-      reviewerName: 'a',
-      quality: stars,
-      accuracy: stars,
-      punctuality: stars,
-      conduct: stars,
-      comment: '',
-      createdAt: at,
-    );
+  id: 'r',
+  dealRequestId: 'd',
+  sellerId: 's',
+  reviewerName: 'a',
+  quality: stars,
+  accuracy: stars,
+  punctuality: stars,
+  conduct: stars,
+  comment: '',
+  createdAt: at,
+);
 
 void main() {
   final now = DateTime(2026, 11, 26);
 
   test('perfect seller scores 100', () {
     final s = seller(
-        v: Verification.values.toSet(), completed: 10, accepted: 10, hours: 1);
+      v: Verification.values.toSet(),
+      completed: 10,
+      accepted: 10,
+      hours: 1,
+    );
     expect(trustScore(s, [review(5, now)], now: now), 100);
   });
 
@@ -52,18 +56,24 @@ void main() {
 
   test('recent reviews weigh more than old ones', () {
     final s = seller();
-    final recentGood = trustScore(
-        s, [review(5, now), review(1, now.subtract(const Duration(days: 720)))],
-        now: now);
-    final recentBad = trustScore(
-        s, [review(1, now), review(5, now.subtract(const Duration(days: 720)))],
-        now: now);
+    final recentGood = trustScore(s, [
+      review(5, now),
+      review(1, now.subtract(const Duration(days: 720))),
+    ], now: now);
+    final recentBad = trustScore(s, [
+      review(1, now),
+      review(5, now.subtract(const Duration(days: 720))),
+    ], now: now);
     expect(recentGood, greaterThan(recentBad));
   });
 
   test('badges', () {
     final s = seller(
-        v: {Verification.identity}, completed: 60, accepted: 60, hours: 1);
+      v: {Verification.identity},
+      completed: 60,
+      accepted: 60,
+      hours: 1,
+    );
     final b = badgesFor(s, [review(5, now), review(5, now), review(4, now)]);
     expect(b, containsAll(Badge.values));
     expect(badgesFor(seller(), []), isEmpty);

@@ -162,6 +162,37 @@ class MarketStore extends Notifier<MarketState> {
     return req.id;
   }
 
+  /// A seller offers on an open request, once. Returns null when not
+  /// allowed: own request, closed, missing verification, or suspended.
+  String? sendOffer({
+    required String requestId,
+    required String sellerId,
+    required int price,
+    required String notes,
+  }) {
+    final req = state.request(requestId);
+    final seller = state.sellers[sellerId];
+    if (seller == null ||
+        req.mine && sellerId == buyerId ||
+        req.status != RequestStatus.open ||
+        price <= 0 ||
+        !seller.canWorkIn(req.sector) ||
+        sanctionOf(sellerId).index >= Sanction.suspended.index ||
+        state.offersFor(requestId).any((o) => o.sellerId == sellerId)) {
+      return null;
+    }
+    final offer = Offer(
+      id: _id('o'),
+      requestId: requestId,
+      sellerId: sellerId,
+      price: price,
+      notes: filterContacts(notes).text,
+      createdAt: DateTime.now(),
+    );
+    state = state.copyWith(offers: [...state.offers, offer]);
+    return offer.id;
+  }
+
   void acceptOffer(String requestId, String offerId) {
     final req = state.request(requestId);
     if (req.status != RequestStatus.open) return;

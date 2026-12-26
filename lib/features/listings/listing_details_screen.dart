@@ -173,8 +173,9 @@ class _ListingDetailsScreenState extends ConsumerState<ListingDetailsScreen> {
                     'سُم على العرض (الجولة ${bids.length + 1} من ${Bid.maxRounds})',
                   );
                   if (v == null) return;
-                  if (store.placeBid(l.id, v) == null)
+                  if (store.placeBid(l.id, v) == null) {
                     _snack('لا يمكن إرسال السَّوْم الآن');
+                  }
                 },
                 icon: const Icon(Icons.gavel),
                 label: const Text('سُم على السعر'),

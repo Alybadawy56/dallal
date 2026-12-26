@@ -54,7 +54,7 @@ void main() {
     expect(find.textContaining('عرض يطابق طلبك'), findsWidgets);
 
     // Buyer bids on the generator listing.
-    await tester.tap(find.text('اعرض'));
+    await tester.tap(find.text('السوق'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('مولد ديزل للإيجار 20 كيلو واط'));
     await tester.pumpAndSettle();

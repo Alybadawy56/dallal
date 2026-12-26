@@ -46,6 +46,67 @@ void main() {
     });
   });
 
+  group('offers', () {
+    test('seller offers once on an open request in a permitted sector', () {
+      final id = store().sendOffer(
+        requestId: 'r3',
+        sellerId: 's3',
+        price: 45000,
+        notes: 'كلمني 0551234567',
+      );
+      expect(id, isNotNull);
+      expect(
+        state().offers.firstWhere((o) => o.id == id).notes,
+        isNot(contains('0551234567')),
+      );
+      expect(
+        store().sendOffer(
+          requestId: 'r3',
+          sellerId: 's3',
+          price: 44000,
+          notes: '',
+        ),
+        isNull,
+        reason: 'second offer',
+      );
+    });
+
+    test('real estate needs a Fal license', () {
+      expect(
+        store().sendOffer(
+          requestId: 'r2',
+          sellerId: 's3',
+          price: 20000,
+          notes: '',
+        ),
+        isNull,
+      );
+      expect(
+        store().sendOffer(
+          requestId: 'r2',
+          sellerId: 's1',
+          price: 20000,
+          notes: '',
+        ),
+        isNull,
+        reason: 's1 has no fal license either',
+      );
+    });
+
+    test('no offers after the buyer chose one', () {
+      store().acceptOffer('r1', 'o1');
+      expect(
+        store().sendOffer(
+          requestId: 'r1',
+          sellerId: 's4',
+          price: 60000,
+          notes: '',
+        ),
+        isNull,
+      );
+    });
+  });
+
   group('chat', () {
     test('no chat before an offer is accepted', () {
       expect(store().sendMessage('r1', fromBuyer: true, text: 'مرحبا'), isNull);

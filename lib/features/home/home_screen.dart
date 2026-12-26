@@ -26,13 +26,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final mine = isSeller
         ? market.requests
               .where(
-                (r) => market.acceptedOffer(r.id)?.sellerId == demoSellerId,
+                (r) => market
+                    .offersFor(r.id)
+                    .any((o) => o.sellerId == demoSellerId),
               )
               .toList()
         : market.requests.where((r) => r.mine).toList();
-    final open = market.requests
-        .where((r) => r.status == RequestStatus.open)
-        .toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -62,11 +61,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   padding: const EdgeInsets.all(16),
                   children: [for (final r in mine) RequestTile(request: r)],
                 ),
+        _ when isSeller => _SellerHome(
+          onOpenTab: (i) => setState(() => _tab = i),
+        ),
         _ => ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
           children: [
-            if (!isSeller)
-              for (final n in market.notices.take(3)) _MatchBanner(notice: n),
+            for (final n in market.notices.take(3)) _MatchBanner(notice: n),
             const _Hero(),
             const SizedBox(height: 20),
             Text('الأقسام', style: Theme.of(context).textTheme.titleMedium),
@@ -100,12 +101,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ],
             ),
             const SizedBox(height: 20),
-            Text(
-              'أحدث الطلبات في نجران',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            for (final r in open) RequestTile(request: r),
+            if (mine.isNotEmpty) ...[
+              Text(
+                'طلباتي الأخيرة',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              for (final r in mine.take(3)) RequestTile(request: r),
+            ],
           ],
         ),
       },
@@ -132,9 +135,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             icon: Icon(Icons.home),
             label: 'الرئيسية',
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.storefront),
-            label: 'اعرض',
+          NavigationDestination(
+            icon: const Icon(Icons.storefront),
+            label: isSeller ? 'عروضي' : 'السوق',
           ),
           NavigationDestination(
             icon: const Icon(Icons.receipt_long),
@@ -142,6 +145,126 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Seller home: only selling data — requests they can offer on, bids
+/// waiting for them, deals waiting for the contact fee.
+class _SellerHome extends ConsumerWidget {
+  const _SellerHome({required this.onOpenTab});
+  final void Function(int tab) onOpenTab;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final market = ref.watch(marketProvider);
+    final seller = market.sellers[demoSellerId]!;
+    final myListingIds = {
+      for (final l in market.listings)
+        if (l.sellerId == demoSellerId) l.id,
+    };
+    final pendingBids = market.bids
+        .where(
+          (b) =>
+              myListingIds.contains(b.listingId) &&
+              b.status == BidStatus.pending,
+        )
+        .length;
+    final lockedDeals = market.requests
+        .where(
+          (r) =>
+              market.acceptedOffer(r.id)?.sellerId == demoSellerId &&
+              !market.contactOpen(r.id),
+        )
+        .length;
+    final opportunities = market.requests
+        .where(
+          (r) =>
+              !r.mine &&
+              r.status == RequestStatus.open &&
+              seller.canWorkIn(r.sector),
+        )
+        .toList();
+
+    Widget stat(String label, int value, IconData icon, VoidCallback onTap) =>
+        Expanded(
+          child: Card(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  children: [
+                    Icon(icon, color: DallalColors.clay),
+                    Text(
+                      '$value',
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+      children: [
+        Card(
+          color: DallalColors.sand,
+          child: ListTile(
+            leading: TrustRing(score: market.trustOf(seller.id)),
+            title: Text(
+              seller.name,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            subtitle: Text(
+              '${seller.completedDeals} صفقة مكتملة'
+              '${seller.subscribed ? ' · مشترك' : ''}',
+            ),
+            onTap: () => context.push('/seller/${seller.id}'),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            stat(
+              'سومات بانتظار ردك',
+              pendingBids,
+              Icons.gavel,
+              () => onOpenTab(1),
+            ),
+            stat(
+              'صفقات تنتظر فتح التواصل',
+              lockedDeals,
+              Icons.lock,
+              () => onOpenTab(2),
+            ),
+            stat('طلبات تناسبك', opportunities.length, Icons.inbox, () {}),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'طلبات المشترين في أقسامك',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
+        if (opportunities.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: Text('لا توجد طلبات جديدة الآن')),
+          ),
+        for (final r in opportunities) RequestTile(request: r),
+      ],
     );
   }
 }
@@ -212,9 +335,20 @@ class RequestTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final count = ref.watch(
-      marketProvider.select((m) => m.offersFor(request.id).length),
-    );
+    final market = ref.watch(marketProvider);
+    final isSeller = ref.watch(roleProvider) == Role.seller;
+    final offers = market.offersFor(request.id);
+    // Sellers never see how many competitors offered, only their own state.
+    final myOffer = offers.where((o) => o.sellerId == demoSellerId).firstOrNull;
+    final (String top, String bottom) = !isSeller
+        ? ('${offers.length}', 'عروض')
+        : myOffer == null
+        ? ('＋', 'قدّم عرض')
+        : market.acceptedOffer(request.id)?.id == myOffer.id
+        ? ('✔', 'تم اختيارك')
+        : request.status == RequestStatus.open
+        ? (sar(myOffer.price), 'عرضك')
+        : ('✖', 'لم يُختر');
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
@@ -232,13 +366,13 @@ class RequestTile extends ConsumerWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              '$count',
+              top,
               style: const TextStyle(
                 fontWeight: FontWeight.bold,
                 color: DallalColors.clay,
               ),
             ),
-            const Text('عروض', style: TextStyle(fontSize: 11)),
+            Text(bottom, style: const TextStyle(fontSize: 11)),
           ],
         ),
       ),

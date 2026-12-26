@@ -101,42 +101,171 @@ class _RequestDetailsScreenState extends ConsumerState<RequestDetailsScreen> {
           if (req.reviewed)
             const Center(child: Text('✅ شكراً، تم إرسال تقييمك')),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Text(
-                'العروض (${offers.length})',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const Spacer(),
-              SegmentedButton<_Sort>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: _Sort.price, label: Text('الأرخص')),
-                  ButtonSegment(value: _Sort.trust, label: Text('الأوثق')),
-                ],
-                selected: {_sort},
-                onSelectionChanged: (s) => setState(() => _sort = s.first),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          if (offers.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: Center(
-                child: Text('لسه ما وصلت عروض.. بنبلغك أول ما يوصل عرض'),
-              ),
+          if (role == Role.seller)
+            _SellerOfferSection(request: req)
+          else ...[
+            Row(
+              children: [
+                Text(
+                  'العروض (${offers.length})',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const Spacer(),
+                SegmentedButton<_Sort>(
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(value: _Sort.price, label: Text('الأرخص')),
+                    ButtonSegment(value: _Sort.trust, label: Text('الأوثق')),
+                  ],
+                  selected: {_sort},
+                  onSelectionChanged: (s) => setState(() => _sort = s.first),
+                ),
+              ],
             ),
-          for (final o in offers)
-            _OfferCard(
-              offer: o,
-              seller: market.sellers[o.sellerId]!,
-              trust: trustOf(o.sellerId),
-              accepted: req.acceptedOfferId == o.id,
-              canAccept: isBuyer && req.status == RequestStatus.open,
-              onAccept: () => store.acceptOffer(req.id, o.id),
-            ),
+            const SizedBox(height: 8),
+            if (offers.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(
+                  child: Text('لسه ما وصلت عروض.. بنبلغك أول ما يوصل عرض'),
+                ),
+              ),
+            for (final o in offers)
+              _OfferCard(
+                offer: o,
+                seller: market.sellers[o.sellerId]!,
+                trust: trustOf(o.sellerId),
+                accepted: req.acceptedOfferId == o.id,
+                canAccept: isBuyer && req.status == RequestStatus.open,
+                onAccept: () => store.acceptOffer(req.id, o.id),
+              ),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+/// Seller view of a request: only their own offer, never competitors'
+/// prices or count. Lets them offer once while the request is open.
+class _SellerOfferSection extends ConsumerStatefulWidget {
+  const _SellerOfferSection({required this.request});
+  final BuyRequest request;
+
+  @override
+  ConsumerState<_SellerOfferSection> createState() =>
+      _SellerOfferSectionState();
+}
+
+class _SellerOfferSectionState extends ConsumerState<_SellerOfferSection> {
+  final _price = TextEditingController();
+  final _notes = TextEditingController();
+
+  @override
+  void dispose() {
+    _price.dispose();
+    _notes.dispose();
+    super.dispose();
+  }
+
+  void _send() {
+    final price = int.tryParse(_price.text.trim()) ?? 0;
+    final id = ref
+        .read(marketProvider.notifier)
+        .sendOffer(
+          requestId: widget.request.id,
+          sellerId: demoSellerId,
+          price: price,
+          notes: _notes.text.trim(),
+        );
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          id == null
+              ? 'لا يمكن إرسال العرض: تحقق من السعر أو التوثيق المطلوب'
+              : 'تم إرسال عرضك ✔ — ستُبلَّغ إذا اختارك المشتري',
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final market = ref.watch(marketProvider);
+    final req = widget.request;
+    final seller = market.sellers[demoSellerId]!;
+    final mine = market
+        .offersFor(req.id)
+        .where((o) => o.sellerId == demoSellerId)
+        .firstOrNull;
+
+    if (mine != null) {
+      final chosen = req.acceptedOfferId == mine.id;
+      return Card(
+        child: ListTile(
+          leading: Icon(
+            chosen ? Icons.check_circle : Icons.local_offer,
+            color: chosen ? DallalColors.palm : DallalColors.clay,
+          ),
+          title: Text('عرضك: ${sar(mine.price)}'),
+          subtitle: Text(
+            [
+              if (mine.notes.isNotEmpty) mine.notes,
+              chosen
+                  ? 'اختارك المشتري'
+                  : req.status == RequestStatus.open
+                  ? 'بانتظار قرار المشتري'
+                  : 'اختار المشتري عرضاً آخر',
+            ].join('\n'),
+          ),
+        ),
+      );
+    }
+    if (req.status != RequestStatus.open) {
+      return const Center(child: Text('هذا الطلب لم يعد يستقبل عروضاً'));
+    }
+    if (!seller.canWorkIn(req.sector)) {
+      return Card(
+        child: ListTile(
+          leading: const Icon(Icons.verified_user),
+          title: const Text('هذا القسم يتطلب توثيقاً'),
+          subtitle: Text(
+            req.sector.requiredVerifications.map((v) => v.labelAr).join('، '),
+          ),
+        ),
+      );
+    }
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('قدّم عرضك', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _price,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'سعرك (ر.س)'),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _notes,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: 'تفاصيل العرض',
+                helperText: 'لا تكتب رقم جوال أو رابط؛ يظهر رقمك بعد اختيارك',
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'إرسال العرض مجاني. إذا اختارك المشتري تدفع ${req.sector.offerFeeSar} ر.س لفتح التواصل.',
+              style: const TextStyle(fontSize: 12),
+            ),
+            const SizedBox(height: 8),
+            FilledButton(onPressed: _send, child: const Text('أرسل العرض')),
+          ],
+        ),
       ),
     );
   }
